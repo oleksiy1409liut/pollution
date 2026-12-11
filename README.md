@@ -1,2 +1,54 @@
 # pollution
 A simple java mod that adds a pollution system to mindustry, all factory buildings, drills and most power generators produce pollution, this is also a library mod, download from releases.
+# how to use in json modding
+for modding in json/hjson, these are the variables:
+pollutionPerTick: how much pollution the block makes per tick (default is 0.01) (if its negative it takes away pollution)
+producesPollution: determines if it produces pollution, default is false
+crafter type: PollutionCrafter: allows the consumption of pollution in its recipe
+example code for it: 
+type: PollutionCrafter
+size: 2
+craftTime: 60
+outputItem: {item: silicon, amount: 1}
+heatRequirement: 10            # optional, 0 means no heat needed
+pollutionRange: 1              # optional, how many extra tiles around the block it draws from
+consumes: {
+  items: [{item: sand, amount: 2}]
+  liquid: {liquid: water, amount: 0.1}
+  power: 1
+  pollution: 0.02              # 0.02 pollution per tick at full speed
+}
+also you can use:
+{
+  type: "PollutionCrafter",
+  category: "crafting",
+  name: "Cuprocarbon Oven",
+  description: "Smelts graphite, copper and pyratite into cuprocarbon.",
+  itemCapacity: 20
+
+  consumes: {
+    items: [
+      copper/2
+      graphite/1
+    ]
+    power: 1.5
+    pollution: 0.02   // pollution used per tick
+  }
+  craftTime: 90
+
+  outputItems: [
+    copper/2
+  ]
+
+  size: 3,
+  health: 600,
+
+  requirements: [
+    "copper/80",
+    "lead/60",
+    "graphite/40"
+  ],
+}
+(this is modified json code of a building from my other mod)
+this mod may receive updates with new content.
+it has been assisted by claude as im not the best at java coding.
