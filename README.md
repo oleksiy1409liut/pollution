@@ -1,4 +1,5 @@
-(CLICK ON README.md TO VIEW THE NORMAL VERSION OF GUIDE, THE PREVIEW ON MAIN PAGE OF GITHUB IS FUCKED)
+DOWNLOLAD FROM THE RELEASES PAGE OR THE RELEASES FOLDER 
+(CLICK ON README.md TO VIEW THE NORMAL VERSION OF GUIDE, THE PREVIEW ON MAIN PAGE OF GITHUB IS HI)
 
 # pollution
 A simple java mod that adds a pollution system to mindustry, all factory buildings, drills and most power generators produce pollution, this is also a library mod, download from releases.
