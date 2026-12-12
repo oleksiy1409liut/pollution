@@ -1,0 +1,6 @@
+# Put in a JSON/HJSON mod at content/blocks/pollution-eating-floor.hjson
+# A modded floor that slowly removes pollution from its own tile.
+type: Floor
+variants: 3
+absorbsPollution: true         # true or false
+pollutionAbsorbPerTick: 0.002  # per tile per tick; giving only this turns it on

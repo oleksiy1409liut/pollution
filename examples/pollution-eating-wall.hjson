@@ -1,0 +1,4 @@
+# Works the same for walls (any StaticWall).
+type: StaticWall
+variants: 2
+pollutionAbsorbPerTick: 0.002
