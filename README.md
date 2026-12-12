@@ -2,7 +2,8 @@
 
 # pollution
 A simple java mod that adds a pollution system to mindustry, all factory buildings, drills and most power generators produce pollution, this is also a library mod, download from releases.
-theres a new feature where some tiles consume pollution, grass and moss/spore moss eat 0.002 of it a tick while sand/darksand, snow/ice and all water tiles eat 0.001, this is to make dormant pollution clouds die out slowly
+theres a new feature where some tiles consume pollution, grass and moss/spore moss eat 0.002 of it a tick while sand/darksand, snow/ice and all water tiles eat 0.001, this is to make dormant pollution clouds die out slowly.
+theres also a tile growing block type to grow certain blocks/tiles/walls.
 # how to use in json modding
 for modding in json/hjson, these are the variables:
 
