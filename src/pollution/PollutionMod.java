@@ -19,6 +19,7 @@ public class PollutionMod extends Mod{
     public void loadContent(){
         //lets JSON mods write  "type": "PollutionCrafter"
         ClassMap.classes.put("PollutionCrafter", PollutionCrafter.class);
+        ClassMap.classes.put("TileGrower", TileGrower.class);
         //runs after every Java mod is loaded and just before JSON content is parsed. The vanilla parser
         //rejects unknown keys inside "consumes", so move consumes.pollution to the block's own field first.
         mods.addParseListener((type, json, result) -> {
