@@ -33,6 +33,14 @@ for modding in json/hjson, these are the variables:
 
 ```growUnderBuildings: falte/true    default is true, chooses if things grow under buildings```
 
+pollution damage:
+
+```takesPollutionDamage: true/false: whether it takes damage from pollution, default is 1```
+
+```pollutionDamage: number: how much damage it takes every second```
+
+```pollutionDamageThreshold: default is 10, determines above how much pollution the block takes damage```
+
 example code for PollutionCrafter: 
 ```
 type: PollutionCrafter
