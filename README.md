@@ -79,9 +79,31 @@ it has been assisted by claude as im not the best at java coding.
 crafter type: TileGrower: it grows tiles/walls/1x1 buildings with some tweakable variables
 heres some example code for it:
 
-```type: TileGrower
-growBlocks: [moss, ore-copper, sand-wall, copper-wall]
-growRange: 8          # tiles from the block's center
-growCooldown: 120     # ticks of running between growths
-growAmount: 1         # things per growth
-growRandom: false     # false: spread outward, true: anywhere in range```
+```# Put in a JSON/HJSON mod at content/blocks/moss-grower.hjson```
+```
+type: TileGrower
+name: "Moss Grower"
+description: "Spreads moss and grass around itself."
+category: crafting
+size: 2
+requirements: [copper/80, lead/60]
+
+consumes: {
+  items: [spore-pod/1]
+  liquid: {liquid: water, amount: 0.1}
+  power: 1
+  pollution: 0.02            # eats pollution too
+}
+craftTime: 60
+
+growBlocks: [moss, grass]    # floors, ores, static walls or 1x1 buildings
+growRange: 8                 # tiles from the block's center
+growCooldown: 120            # ticks of running between growths
+growAmount: 1                # things per growth
+growRandom: false            # false = spread outward from itself; true = anywhere in range
+
+# optional outputs besides outputItems / outputLiquids:
+# powerProduction: 0.5       # power per tick
+# heatOutput: 4              # heat for adjacent heat-using blocks
+# pollutionPerTick: -0.05    # negative removes pollution while running
+```
