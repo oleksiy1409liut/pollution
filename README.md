@@ -6,6 +6,7 @@ pollutionPerTick: how much pollution the block makes per tick (default is 0.01) 
 producesPollution: determines if it produces pollution, default is false
 crafter type: PollutionCrafter: allows the consumption of pollution in its recipe
 example code for it: 
+```
 type: PollutionCrafter
 size: 2
 craftTime: 60
@@ -18,7 +19,9 @@ consumes: {
   power: 1
   pollution: 0.02              # 0.02 pollution per tick at full speed
 }
+```
 also you can use:
+```
 {
   type: "PollutionCrafter",
   category: "crafting",
@@ -49,6 +52,7 @@ also you can use:
     "graphite/40"
   ],
 }
+```
 (this is modified json code of a building from my other mod)
 this mod may receive updates with new content.
 it has been assisted by claude as im not the best at java coding.
