@@ -31,7 +31,9 @@ for modding in json/hjson, these are the variables:
 
 ```growRandom: false/true     false: spread outward, true: anywhere in range```
 
-example code for it: 
+```growUnderBuildings: falte/true    default is true, chooses if things grow under buildings```
+
+example code for PollutionCrafter: 
 ```
 type: PollutionCrafter
 size: 2
