@@ -1,6 +1,7 @@
 package pollution;
 
 import arc.Events;
+import arc.util.Log;
 import arc.util.serialization.JsonValue;
 import mindustry.game.EventType.*;
 import mindustry.mod.ClassMap;
@@ -10,16 +11,23 @@ import static mindustry.Vars.*;
 
 public class PollutionMod extends Mod{
     public PollutionMod(){
+        //registered as early as possible so JSON mods can always use the type names
+        registerTypes();
         //all content, including JSON mods, exists by now
         Events.on(ContentInitEvent.class, e -> PollutionBlocks.load());
         Events.on(ClientLoadEvent.class, e -> PollutionOverlay.init());
     }
 
-    @Override
-    public void loadContent(){
-        //lets JSON mods write  "type": "PollutionCrafter"
+    /** Lets JSON mods write  "type": "PollutionCrafter"  or  "type": "TileGrower". */
+    private static void registerTypes(){
         ClassMap.classes.put("PollutionCrafter", PollutionCrafter.class);
         ClassMap.classes.put("TileGrower", TileGrower.class);
+    }
+
+    @Override
+    public void loadContent(){
+        registerTypes();
+        Log.info("[pollution] Loaded version @: types PollutionCrafter and TileGrower are available to JSON mods.", mods.getMod(PollutionMod.class) != null ? mods.getMod(PollutionMod.class).meta.version : "?");
         //runs after every Java mod is loaded and just before JSON content is parsed. The vanilla parser
         //rejects unknown keys inside "consumes", so move consumes.pollution to the block's own field first.
         mods.addParseListener((type, json, result) -> {

@@ -195,6 +195,17 @@ public class PollutionBlocks{
             for(Fi file : dir.findAll(f -> f.extEquals("json") || f.extEquals("hjson"))){
                 try{
                     Jval json = Jval.read(file.readString("UTF-8"));
+                    //a block declared with one of this mod's types that the game turned into something else
+                    if(json.has("type")){
+                        String type = text(json.get("type"));
+                        String blockName = file.nameWithoutExtension();
+                        Block declared = content.block(mod.name + "-" + blockName);
+                        if(declared != null && (type.equalsIgnoreCase("TileGrower") && !(declared instanceof TileGrower)
+                            || type.equalsIgnoreCase("PollutionCrafter") && !(declared instanceof PollutionCrafter))){
+                            Log.err("[pollution] @ is declared as type @ but the game made it a @. Is an older Pollution mod loaded instead of this one? Check for duplicate Pollution files in the mods folder.", declared.name, type, declared.getClass().getSimpleName());
+                        }
+                    }
+
                     boolean hasProduce = json.has("producesPollution") || json.has("pollutionPerTick");
                     boolean hasAbsorb = json.has("absorbsPollution") || json.has("pollutionAbsorbPerTick");
                     if(!hasProduce && !hasAbsorb) continue;
