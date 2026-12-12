@@ -1,4 +1,5 @@
 # Put in a JSON/HJSON mod at content/blocks/moss-grower.hjson
+# hjson note: a value written without quotes runs to the end of the line, so inside {a, b} on one line quote text values.
 # Needs a sprite named moss-grower.png (2x2 blocks = 64x64) in the mod's sprites/blocks folder.
 type: TileGrower
 name: "Moss Grower"
@@ -9,7 +10,7 @@ requirements: [copper/80, lead/60]
 
 consumes: {
   items: [spore-pod/1]
-  liquid: {liquid: water, amount: 0.1}
+  liquid: {liquid: "water", amount: 0.1}
   power: 1
   pollution: 0.02            # eats pollution too
 }
