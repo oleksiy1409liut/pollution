@@ -13,6 +13,8 @@ for modding in json/hjson, these are the variables:
 
 ```crafter type: PollutionCrafter: allows the consumption of pollution in its recipe```
 
+```pollutionRange: the range from which the block consumes pollution, default is 0 which only consumes from its tiles```
+
 ```absorbsPollution: (true/false): whether the tile/wall consumes pollution```
 
 ```pollutionAbsorbsPerTick: (default is 0.001): how much pollution a tick it consumes```
