@@ -30,6 +30,8 @@ public class PollutionBlocks{
 
     /** Pollution absorbed per tick by environment tiles (floors and walls) that absorb by default. */
     public static final float defaultAbsorbPerTick = 0.001f;
+    /** Living ground (grass, moss, spore moss) cleans twice as well. */
+    public static final float livingAbsorbPerTick = 0.002f;
 
     /** Explicit choice for an environment block; blocks without one use the built-in rules. */
     public static class Absorb{
@@ -85,6 +87,8 @@ public class PollutionBlocks{
             Absorb a = absorbSettings.get(b);
             if(a != null){
                 rates[b.id] = a.absorbsPollution ? Math.max(0f, a.pollutionAbsorbPerTick) : 0f;
+            }else if(b instanceof Floor && !(b instanceof OverlayFloor) && !((Floor)b).isLiquid && hasWord(b, "grass", "moss")){
+                rates[b.id] = livingAbsorbPerTick;
             }else if(absorbsByDefault(b)){
                 rates[b.id] = defaultAbsorbPerTick;
             }
