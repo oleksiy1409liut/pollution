@@ -19,6 +19,13 @@ public class ConsumePollutionInfo extends Consume{
         }
     };
 
+    public static final Stat damageStat = new Stat("pollutionDamage", StatCat.general){
+        @Override
+        public String localized(){
+            return "Pollution Damage";
+        }
+    };
+
     private final Block block;
 
     public ConsumePollutionInfo(Block block){
@@ -35,18 +42,24 @@ public class ConsumePollutionInfo extends Consume{
     @Override
     public void display(Stats stats){
         PollutionBlocks.Settings s = PollutionBlocks.get(block);
-        if(!s.producesPollution || s.pollutionPerTick == 0f) return;
 
-        final float perTick = s.pollutionPerTick;
-        final boolean cleans = perTick < 0f;
-        final String color = cleans ? "[green]" : "[scarlet]";
-        final String sign = cleans ? "" : "+";
+        if(s.producesPollution && s.pollutionPerTick != 0f){
+            final float perTick = s.pollutionPerTick;
+            final boolean cleans = perTick < 0f;
+            final String color = cleans ? "[green]" : "[scarlet]";
+            final String sign = cleans ? "" : "+";
 
-        stats.add(stat, table -> {
-            table.add(color + sign + fixed(perTick) + "[] per tick").left();
-            table.add().size(10f);
-            table.add("[lightgray](" + color + sign + fixed(perTick * 60f) + "[] per second" + (cleans ? ", cleans the air" : "") + ")").left();
-        });
+            stats.add(stat, table -> {
+                table.add(color + sign + fixed(perTick) + "[] per tick").left();
+                table.add().size(10f);
+                table.add("[lightgray](" + color + sign + fixed(perTick * 60f) + "[] per second" + (cleans ? ", cleans the air" : "") + ")").left();
+            });
+        }
+
+        if(s.takesPollutionDamage && s.pollutionDamage > 0f){
+            final float damage = s.pollutionDamage, threshold = s.pollutionDamageThreshold;
+            stats.add(damageStat, table -> table.add("[scarlet]" + fixed(damage) + "[] per second above [accent]" + fixed(threshold) + "[] pollution").left());
+        }
     }
 
     /** Up to 3 decimals, without trailing zeros. */

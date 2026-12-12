@@ -8,6 +8,7 @@ import arc.util.Log;
 import arc.util.serialization.Jval;
 import arc.files.Fi;
 import mindustry.mod.Mods.LoadedMod;
+import mindustry.content.Blocks;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.*;
 import mindustry.world.blocks.power.PowerGenerator;
@@ -26,6 +27,12 @@ public class PollutionBlocks{
         public boolean producesPollution;
         /** Pollution added per tick by one block. Negative values remove pollution. */
         public float pollutionPerTick = defaultPerTick;
+        /** Whether the block is damaged by pollution on its tiles. */
+        public boolean takesPollutionDamage;
+        /** Damage per second while the pollution on its tiles (average per tile) is above the threshold. */
+        public float pollutionDamage = 1f;
+        /** Pollution per tile above which the block takes damage. */
+        public float pollutionDamageThreshold = 10f;
     }
 
     /** Pollution absorbed per tick by environment tiles (floors and walls) that absorb by default. */
@@ -101,6 +108,14 @@ public class PollutionBlocks{
         if(s == null){
             s = new Settings();
             s.producesPollution = producesByDefault(block);
+            if(block == Blocks.cultivator){
+                //plants clean the air instead of dirtying it
+                s.producesPollution = true;
+                s.pollutionPerTick = -0.005f;
+            }
+            if(block == Blocks.waterExtractor || block == Blocks.cultivator){
+                s.takesPollutionDamage = true;
+            }
             settings.put(block, s);
         }
         return s;
@@ -113,6 +128,22 @@ public class PollutionBlocks{
         s.pollutionPerTick = pollutionPerTick;
         //blocks that never update (walls etc.) must start updating so they can be ticked
         if(producesPollution && pollutionPerTick != 0f){
+            block.update = true;
+            addInfo(block);
+        }
+    }
+
+    /**
+     * For Java mods: make a block take damage from pollution on its tiles.
+     * @param damagePerSecond damage each second while it is above the threshold
+     * @param threshold pollution per tile (average over the block's tiles) above which it takes damage
+     */
+    public static void setDamage(Block block, boolean takesPollutionDamage, float damagePerSecond, float threshold){
+        Settings s = get(block);
+        s.takesPollutionDamage = takesPollutionDamage;
+        s.pollutionDamage = damagePerSecond;
+        s.pollutionDamageThreshold = threshold;
+        if(takesPollutionDamage && damagePerSecond > 0f){
             block.update = true;
             addInfo(block);
         }
@@ -150,6 +181,7 @@ public class PollutionBlocks{
     }
 
     static boolean producesByDefault(Block b){
+        if(b == Blocks.waterExtractor) return false;
         return b instanceof Drill || b instanceof BeamDrill || b instanceof WallCrafter
             || b instanceof SolidPump || b instanceof GenericCrafter || b instanceof Separator
             || b instanceof PowerGenerator;
@@ -159,7 +191,7 @@ public class PollutionBlocks{
         //every block that pollutes by default gets the stats line
         for(Block block : content.blocks()){
             Settings s = get(block);
-            if(s.producesPollution && s.pollutionPerTick != 0f) addInfo(block);
+            if(s.producesPollution && s.pollutionPerTick != 0f || s.takesPollutionDamage && s.pollutionDamage > 0f) addInfo(block);
         }
 
         //1) public fields declared by block classes in Java mods
@@ -185,6 +217,19 @@ public class PollutionBlocks{
                 absorbRate = block.getClass().getField("pollutionAbsorbPerTick").getFloat(block);
             }catch(Exception ignored){}
             applyAbsorb(block, absorbs, absorbRate);
+
+            Boolean takes = null;
+            Float damage = null, threshold = null;
+            try{
+                takes = block.getClass().getField("takesPollutionDamage").getBoolean(block);
+            }catch(Exception ignored){}
+            try{
+                damage = block.getClass().getField("pollutionDamage").getFloat(block);
+            }catch(Exception ignored){}
+            try{
+                threshold = block.getClass().getField("pollutionDamageThreshold").getFloat(block);
+            }catch(Exception ignored){}
+            applyDamage(block, takes, damage, threshold);
         }
 
         //2) keys written in the block files of JSON/HJSON mods
@@ -208,7 +253,8 @@ public class PollutionBlocks{
 
                     boolean hasProduce = json.has("producesPollution") || json.has("pollutionPerTick");
                     boolean hasAbsorb = json.has("absorbsPollution") || json.has("pollutionAbsorbPerTick");
-                    if(!hasProduce && !hasAbsorb) continue;
+                    boolean hasDamage = json.has("takesPollutionDamage") || json.has("pollutionDamage") || json.has("pollutionDamageThreshold");
+                    if(!hasProduce && !hasAbsorb && !hasDamage) continue;
 
                     String name = file.nameWithoutExtension();
                     Block block = content.block(mod.name + "-" + name);
@@ -224,6 +270,13 @@ public class PollutionBlocks{
                         Float absorbRate = json.has("pollutionAbsorbPerTick") ? Float.valueOf(text(json.get("pollutionAbsorbPerTick"))) : null;
                         applyAbsorb(block, absorbs, absorbRate);
                     }
+
+                    if(hasDamage){
+                        Boolean takes = json.has("takesPollutionDamage") ? Boolean.valueOf(text(json.get("takesPollutionDamage"))) : null;
+                        Float damage = json.has("pollutionDamage") ? Float.valueOf(text(json.get("pollutionDamage"))) : null;
+                        Float threshold = json.has("pollutionDamageThreshold") ? Float.valueOf(text(json.get("pollutionDamageThreshold"))) : null;
+                        applyDamage(block, takes, damage, threshold);
+                    }
                 }catch(Exception e){
                     Log.err("[pollution] Could not read settings from " + file, e);
                 }
@@ -232,6 +285,15 @@ public class PollutionBlocks{
 
         rebuildAbsorb();
         PollutionField.rebuildAbsorb();
+    }
+
+    private static void applyDamage(Block block, Boolean takes, Float damage, Float threshold){
+        if(takes == null && damage == null && threshold == null) return;
+        Settings s = get(block);
+        //giving only an amount or a threshold turns it on
+        setDamage(block, takes != null ? takes : true,
+            damage != null ? damage : s.pollutionDamage,
+            threshold != null ? threshold : s.pollutionDamageThreshold);
     }
 
     private static void applyAbsorb(Block block, Boolean absorbs, Float rate){

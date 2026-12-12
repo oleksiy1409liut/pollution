@@ -48,7 +48,7 @@ public class PollutionField{
     private static float[] values = {}, delta = {}, absorb = {};
     /** False when no tile holds any pollution, so nothing needs simulating. */
     private static boolean active;
-    private static float tickTimer, floorTimer, syncTimer;
+    private static float tickTimer, floorTimer, syncTimer, damageTimer;
 
     public static float get(int x, int y){
         if(x < 0 || y < 0 || x >= width || y >= height) return 0f;
@@ -182,6 +182,11 @@ public class PollutionField{
             killFloors();
         }
 
+        if((damageTimer += Time.delta) >= 60f){
+            damageTimer -= 60f;
+            damageBlocks();
+        }
+
         if(net.server() && (syncTimer += Time.delta) >= 180f){
             syncTimer = 0f;
             send();
@@ -202,6 +207,19 @@ public class PollutionField{
                 for(int dy = 0; dy < size; dy++){
                     add(b.tile.x + start + dx, b.tile.y + start + dy, each);
                 }
+            }
+        }
+    }
+
+    /** Once a second: blocks that take pollution damage lose health if their tiles are polluted enough. */
+    private static void damageBlocks(){
+        for(Building b : Groups.build){
+            PollutionBlocks.Settings s = PollutionBlocks.get(b.block);
+            if(!s.takesPollutionDamage || s.pollutionDamage <= 0f) continue;
+
+            float perTile = sample(b, 0) / (b.block.size * b.block.size);
+            if(perTile > s.pollutionDamageThreshold){
+                b.damagePierce(s.pollutionDamage, false);
             }
         }
     }
