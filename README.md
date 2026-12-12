@@ -17,6 +17,14 @@ for modding in json/hjson, these are the variables:
 
 ```pollutionAbsorbsPerTick: (default is 0.001): how much pollution a tick it consumes```
 
+```crafter type: TileGrower: consumes anything to grow new tiles/walls/blocks in a range```
+
+```growBlocks: []: what blocks/tiles/floors/walls/ores it grows, any 1x1 block is accepted but not bigger.```
+```growRange: 8          range of tiles from the block's center```
+```growCooldown: 120     the cooldown between each growth, in ticks (1 second=60 ticks)```
+```growAmount: 1         things per growth```
+```growRandom: false/true     false: spread outward, true: anywhere in range```
+
 example code for it: 
 ```
 type: PollutionCrafter
