@@ -12,6 +12,7 @@ import mindustry.content.Blocks;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.*;
 import mindustry.world.blocks.power.PowerGenerator;
+import mindustry.world.blocks.power.SolarGenerator;
 import mindustry.world.blocks.production.*;
 
 import java.lang.reflect.Field;
@@ -181,7 +182,7 @@ public class PollutionBlocks{
     }
 
     static boolean producesByDefault(Block b){
-        if(b == Blocks.waterExtractor) return false;
+        if(b == Blocks.waterExtractor || b instanceof SolarGenerator) return false;
         return b instanceof Drill || b instanceof BeamDrill || b instanceof WallCrafter
             || b instanceof SolidPump || b instanceof GenericCrafter || b instanceof Separator
             || b instanceof PowerGenerator;
