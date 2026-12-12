@@ -40,6 +40,8 @@ public class TileGrower extends PollutionCrafter{
     public int growAmount = 1;
     /** true: anywhere in range. false: only next to the same kind of tile (or the block itself), so it spreads outward. */
     public boolean growRandom = true;
+    /** Whether floors and ores also grow on tiles that have a building on them. */
+    public boolean growUnderBuildings = true;
     /** Power given out per tick while running (0 = none). */
     public float powerProduction = 0f;
     /** Heat given out to adjacent heat-using blocks while running (0 = none). */
@@ -116,7 +118,8 @@ public class TileGrower extends PollutionCrafter{
         stats.add(growRangeStat, growRange, StatUnit.blocks);
         stats.add(growCooldownStat, growCooldown / 60f, StatUnit.seconds);
         if(growAmount != 1) stats.add(growAmountStat, growAmount, StatUnit.none);
-        stats.add(growModeStat, table -> table.add(growRandom ? "Random spots in range" : "Spreads outward from itself").left());
+        stats.add(growModeStat, table -> table.add((growRandom ? "Random spots in range" : "Spreads outward from itself")
+            + (growUnderBuildings ? ", also under buildings" : "")).left());
         if(growTargets.length > 0){
             stats.add(growsStat, table -> {
                 for(Block b : growTargets){
@@ -227,7 +230,8 @@ public class TileGrower extends PollutionCrafter{
         }
 
         private boolean canGrow(Block target, Tile t){
-            if(t.build != null) return false;
+            //floors and ores can sit under a building; walls and buildings need an empty tile
+            if(t.build != null && !(target.isFloor() && growUnderBuildings)) return false;
 
             if(target instanceof OverlayFloor){
                 return t.overlay() != target && !isWallTile(t) && !t.floor().isLiquid;

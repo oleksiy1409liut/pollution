@@ -4,6 +4,7 @@ set -e
 rm -rf build && mkdir -p build/classes
 javac --release 8 -nowarn -classpath "$1" -d build/classes src/pollution/*.java
 cp mod.hjson build/classes/
+[ -f icon.png ] && cp icon.png build/classes/ || true
 (cd build/classes && jar cf ../Pollution-desktop.jar .)
 DX=$(command -v dalvik-exchange || command -v dx || true)
 if [ -n "$DX" ]; then
