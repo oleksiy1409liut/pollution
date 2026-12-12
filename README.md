@@ -67,3 +67,12 @@ also you can use:
 (this is modified json code of a building from my other mod)
 this mod may receive updates with new content.
 it has been assisted by claude as im not the best at java coding.
+crafter type: TileGrower: it grows tiles/walls/1x1 buildings with some tweakable variables
+heres some example code for it:
+
+```type: TileGrower
+growBlocks: [moss, ore-copper, sand-wall, copper-wall]
+growRange: 8          # tiles from the block's center
+growCooldown: 120     # ticks of running between growths
+growAmount: 1         # things per growth
+growRandom: false     # false: spread outward, true: anywhere in range```
