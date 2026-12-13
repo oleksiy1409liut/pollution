@@ -48,12 +48,16 @@ example code for PollutionCrafter:
 type: PollutionCrafter
 size: 2
 craftTime: 60
-outputItem: {item: silicon, amount: 1}
+outputItem: silicon/1
 heatRequirement: 10            # optional, 0 means no heat needed
 pollutionRange: 1              # optional, how many extra tiles around the block it draws from
 consumes: {
-  items: [{item: sand, amount: 2}]
-  liquid: {liquid: water, amount: 0.1}
+  items: [
+  copper/1
+]
+  liquids: [
+  water/0.1
+]
   power: 1
   pollution: 0.02              # 0.02 pollution per tick at full speed
 }
