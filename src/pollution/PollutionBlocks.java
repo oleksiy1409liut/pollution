@@ -208,7 +208,6 @@ public class PollutionBlocks{
     // ---- units taking damage from pollution --------------------------------------------------------------
 
     private static final ObjectMap<UnitType, Settings> unitSettings = new ObjectMap<>();
-    private static final ObjectSet<UnitType> unitInfo = new ObjectSet<>();
 
     public static Settings getUnit(UnitType unit){
         Settings s = unitSettings.get(unit);
@@ -231,19 +230,20 @@ public class PollutionBlocks{
         s.takesPollutionDamage = takesPollutionDamage;
         s.pollutionDamage = damagePerSecond;
         s.pollutionDamageThreshold = threshold;
-        if(takesPollutionDamage && damagePerSecond > 0f) addUnitInfo(unit);
+        addUnitInfo(unit);
     }
 
+    /** Adds or removes the info-page entry (see PollutionDamageAbility) to match the unit's settings. */
     static void addUnitInfo(UnitType unit){
-        if(!unitInfo.add(unit)) return;
-        unit.stats.add(ConsumePollutionInfo.damageStat, table -> {
-            Settings s = getUnit(unit);
-            if(s.takesPollutionDamage && s.pollutionDamage > 0f){
-                table.add("[scarlet]" + ConsumePollutionInfo.fixed(s.pollutionDamage) + "[] per second above [accent]" + ConsumePollutionInfo.fixed(s.pollutionDamageThreshold) + "[] pollution").left();
-            }else{
-                table.add("[lightgray]none").left();
+        boolean want = getUnit(unit).takesPollutionDamage && getUnit(unit).pollutionDamage > 0f;
+        boolean has = false;
+        for(int i = unit.abilities.size - 1; i >= 0; i--){
+            if(unit.abilities.get(i) instanceof PollutionDamageAbility){
+                if(want && !has) has = true;
+                else unit.abilities.remove(i);
             }
-        });
+        }
+        if(want && !has) unit.abilities.add(new PollutionDamageAbility(unit));
     }
 
     private static void applyUnitDamage(UnitType unit, Boolean takes, Float damage, Float threshold){
