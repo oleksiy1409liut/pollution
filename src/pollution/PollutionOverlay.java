@@ -33,18 +33,25 @@ public class PollutionOverlay{
         Events.run(Trigger.draw, PollutionOverlay::draw);
 
         ui.settings.addCategory("Pollution", t -> {
+            //set when the page is built, because the bundle can be reloaded after mods start
+            Core.bundle.getProperties().put("setting.pollution-overlay.name", "Pollution Overlay");
+            Core.bundle.getProperties().put("setting.pollution-working.name", "Pollution Working");
+            Core.bundle.getProperties().put("setting.pollution-diffusion.name", "Diffusion rate (host)");
+            Core.bundle.getProperties().put("setting.pollution-multiplier.name", "Pollution multiplier (host)");
             t.checkPref("pollution-overlay", true);
             t.checkPref("pollution-working", true, v -> PollutionField.onlyWhileWorking = v);
-            t.sliderPref("pollution-diffusion", 2, 1, 3, 1, v -> {
+            t.sliderPref("pollution-diffusion", 2, 0, 20, 1, v -> {
                 PollutionField.diffusionRate = v / 100f;
                 return v + "% per tick";
             });
+            t.sliderPref("pollution-multiplier", 10, 0, 100, 1, v -> {
+                PollutionField.multiplier = v / 10f;
+                return "x" + Strings.fixed(v / 10f, 1);
+            });
         });
-        Core.bundle.getProperties().put("setting.pollution-overlay.name", "Show pollution overlay");
-        Core.bundle.getProperties().put("setting.pollution-working.name", "Blocks pollute only while working (host)");
-        Core.bundle.getProperties().put("setting.pollution-diffusion.name", "Diffusion rate (host)");
         PollutionField.onlyWhileWorking = Core.settings.getBool("pollution-working", true);
         PollutionField.diffusionRate = Core.settings.getInt("pollution-diffusion", 2) / 100f;
+        PollutionField.multiplier = Core.settings.getInt("pollution-multiplier", 10) / 10f;
 
         //on-screen toggle with a readout of the tile under the cursor (or last tap)
         Table table = new Table();

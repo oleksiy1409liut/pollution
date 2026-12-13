@@ -34,6 +34,8 @@ public class PollutionField{
     public static final float stoneThreshold = 10f;
     /** Fraction of a tile's pollution that leaves it each tick (0.02 = 2%). */
     public static float diffusionRate = 0.02f;
+    /** Multiplies what every block makes (or, if negative, removes) per tick. */
+    public static float multiplier = 1f;
     /** If true, idle blocks (no power, full output, etc.) do nothing. */
     public static boolean onlyWhileWorking = true;
 
@@ -205,7 +207,7 @@ public class PollutionField{
 
             //the block's output is shared between the tiles it covers
             int size = b.block.size;
-            float each = s.pollutionPerTick * b.delta() / (size * size);
+            float each = s.pollutionPerTick * multiplier * b.delta() / (size * size);
             int start = -(size - 1) / 2;
             for(int dx = 0; dx < size; dx++){
                 for(int dy = 0; dy < size; dy++){
