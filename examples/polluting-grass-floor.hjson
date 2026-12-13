@@ -1,0 +1,18 @@
+# content/blocks/dead-grass.hjson  -  a floor that turns into something else when pollution gets too high.
+{
+  type: Floor
+  variants: 3
+  itemDrop: sand
+
+  # What the floor becomes. Allowed: another floor, an ore, a static wall or a 1x1 building.
+  # Write the name of the block (add your mod prefix for your own blocks, e.g. "mymod-rotten-ground").
+  #   floor    ->  pollutionConvertTo: "stone"
+  #   ore      ->  pollutionConvertTo: "ore-scrap"       (only the ore overlay is replaced)
+  #   wall     ->  pollutionConvertTo: "stone-wall"      (only goes on empty tiles)
+  #   building ->  pollutionConvertTo: "copper-wall"     (1x1 only, empty tiles only, derelict team)
+  # Use "none" to stop a floor from converting at all (grass, moss and spore moss turn to stone by default).
+  pollutionConvertTo: "stone"
+
+  # Pollution per tile above which the floor converts. Default is 10.
+  pollutionConvertThreshold: 15
+}

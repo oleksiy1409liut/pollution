@@ -1,0 +1,12 @@
+# content/units/dagger.hjson  -  edits the vanilla dagger. A file named after a vanilla unit only needs the keys you change.
+# For your own unit, put the same three keys in its normal unit file next to type, health, etc.
+{
+  # Turn damage from pollution on/off. (Vanilla crawlers have it on: 1 per second above 10.)
+  takesPollutionDamage: true
+
+  # Damage per second while the tile the unit stands on is polluted above the threshold below.
+  pollutionDamage: 2
+
+  # Pollution on the unit's tile above which it takes damage (default 10).
+  pollutionDamageThreshold: 5
+}
