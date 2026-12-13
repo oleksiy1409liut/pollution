@@ -63,7 +63,7 @@ public class ConsumePollutionInfo extends Consume{
     }
 
     /** Up to 3 decimals, without trailing zeros. */
-    private static String fixed(float value){
+    static String fixed(float value){
         String text = Strings.fixed(value, Math.abs(value) < 0.1f ? 3 : 2);
         if(text.contains(".")) text = text.replaceAll("0+$", "").replaceAll("\\.$", "");
         return text.equals("-0") ? "0" : text;

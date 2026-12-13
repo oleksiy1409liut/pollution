@@ -8,6 +8,9 @@ import mindustry.game.EventType.*;
 import mindustry.gen.Building;
 import mindustry.gen.Call;
 import mindustry.gen.Groups;
+import mindustry.game.Team;
+import mindustry.gen.Unit;
+import mindustry.world.blocks.environment.OverlayFloor;
 import mindustry.io.SaveFileReader.CustomChunk;
 import mindustry.io.SaveVersion;
 import mindustry.world.Block;
@@ -185,6 +188,7 @@ public class PollutionField{
         if((damageTimer += Time.delta) >= 60f){
             damageTimer -= 60f;
             damageBlocks();
+            damageUnits();
         }
 
         if(net.server() && (syncTimer += Time.delta) >= 180f){
@@ -220,6 +224,18 @@ public class PollutionField{
             float perTile = sample(b, 0) / (b.block.size * b.block.size);
             if(perTile > s.pollutionDamageThreshold){
                 b.damagePierce(s.pollutionDamage, false);
+            }
+        }
+    }
+
+    /** Once a second: units that take pollution damage lose health on polluted tiles. */
+    private static void damageUnits(){
+        for(Unit u : Groups.unit){
+            if(u.dead || !u.isAdded()) continue;
+            PollutionBlocks.Settings s = PollutionBlocks.getUnit(u.type);
+            if(!s.takesPollutionDamage || s.pollutionDamage <= 0f) continue;
+            if(get(u.tileX(), u.tileY()) > s.pollutionDamageThreshold){
+                u.damagePierce(s.pollutionDamage);
             }
         }
     }
@@ -262,15 +278,14 @@ public class PollutionField{
         active = any;
     }
 
-    static boolean canDie(Floor floor){
+    public static boolean canDie(Floor floor){
         if(floor.isLiquid) return false;
         return floor == Blocks.grass || floor == Blocks.moss || floor == Blocks.sporeMoss
             || floor.name.contains("grass") || floor.name.contains("spore");
     }
 
-    /** The floor a tile turns into at this pollution level, or null if it stays as it is. */
-    private static Floor convertTo(Floor floor, float pollution){
-        if(pollution > stoneThreshold && canDie(floor)) return Blocks.stone.asFloor();
+    /** The tainted-water floor a tile turns into at this pollution level, or null. */
+    private static Floor taintedFor(Floor floor, float pollution){
         if(pollution >= taintedWaterThreshold){
             Floor tainted = taintedShallow.get(floor);
             if(tainted != null) return tainted;
@@ -282,18 +297,42 @@ public class PollutionField{
         return null;
     }
 
+    /** Turns the tile into the target (floor, ore, wall or 1x1 building). Returns false if nothing changed. */
+    private static boolean convert(Tile tile, Block target){
+        if(target instanceof OverlayFloor){
+            if(tile.overlay() == target) return false;
+            tile.setOverlayNet(target);
+        }else if(target.isFloor()){
+            if(tile.floor() == target) return false;
+            tile.setFloorNet(target, tile.overlay());
+        }else{
+            //walls and buildings only go on empty tiles, never over something that is already there
+            if(tile.block() != Blocks.air) return false;
+            tile.setNet(target, Team.derelict, 0);
+        }
+        return true;
+    }
+
     private static void killFloors(){
-        float lowest = Math.min(stoneThreshold, Math.min(taintedWaterThreshold, taintedDeepWaterThreshold));
+        float lowest = Math.min(PollutionBlocks.minConvertThreshold, Math.min(taintedWaterThreshold, taintedDeepWaterThreshold));
         int converted = 0;
         for(int i = 0; i < values.length && converted < maxConversions; i++){
             if(values[i] < lowest) continue;
             Tile tile = world.tile(i % width, i / width);
             if(tile == null) continue;
 
-            Floor target = convertTo(tile.floor(), values[i]);
-            if(target != null){
+            Floor floor = tile.floor();
+            Block target = PollutionBlocks.convertTarget(floor);
+            if(target != null && values[i] > PollutionBlocks.convertThreshold(floor) && convert(tile, target)){
+                updateAbsorb(tile);
+                converted++;
+                continue;
+            }
+
+            Floor tainted = taintedFor(floor, values[i]);
+            if(tainted != null){
                 //keeps ores and other overlays
-                tile.setFloorNet(target, tile.overlay());
+                tile.setFloorNet(tainted, tile.overlay());
                 updateAbsorb(tile);
                 converted++;
             }

@@ -9,6 +9,9 @@ import arc.util.serialization.Jval;
 import arc.files.Fi;
 import mindustry.mod.Mods.LoadedMod;
 import mindustry.content.Blocks;
+import mindustry.content.UnitTypes;
+import mindustry.type.UnitType;
+import arc.struct.ObjectSet;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.*;
 import mindustry.world.blocks.power.PowerGenerator;
@@ -104,6 +107,153 @@ public class PollutionBlocks{
         absorbRates = rates;
     }
 
+
+    // ---- what floors turn into when pollution kills them -------------------------------------------------
+
+    /** What a floor becomes at high pollution. A null target means the floor never converts. */
+    public static class Convert{
+        public Block target;
+        public float threshold = PollutionField.stoneThreshold;
+    }
+
+    private static final ObjectMap<Block, Convert> convertSettings = new ObjectMap<>();
+    private static Block[] convertTargets = {};
+    private static float[] convertThresholds = {};
+    /** The lowest pollution at which any floor converts. */
+    static float minConvertThreshold = PollutionField.stoneThreshold;
+
+    /** The tile a floor turns into, or null if it stays. */
+    public static Block convertTarget(Block floor){
+        return floor.id < convertTargets.length ? convertTargets[floor.id] : null;
+    }
+
+    /** Pollution per tile above which the floor converts. */
+    public static float convertThreshold(Block floor){
+        return floor.id < convertThresholds.length ? convertThresholds[floor.id] : PollutionField.stoneThreshold;
+    }
+
+    /** Floors, ores, static walls and 1x1 buildings are allowed. */
+    public static boolean validConvertTarget(Block t){
+        if(t == null || t == Blocks.air) return false;
+        if(t.isFloor()) return true;
+        if(t instanceof StaticWall || t.isStatic()) return true;
+        return t.size == 1;
+    }
+
+    /**
+     * For Java mods: choose what a floor turns into when pollution above the threshold kills it.
+     * The target can be another floor, an ore, a static wall or a 1x1 building. A null target stops the floor converting.
+     */
+    public static void setConvert(Floor floor, Block target, float threshold){
+        Convert c = new Convert();
+        c.target = target;
+        c.threshold = threshold;
+        convertSettings.put(floor, c);
+        rebuildConvert();
+    }
+
+    static void rebuildConvert(){
+        int n = content.blocks().size;
+        Block[] targets = new Block[n];
+        float[] thresholds = new float[n];
+        float min = Float.MAX_VALUE;
+        for(Block b : content.blocks()){
+            if(!(b instanceof Floor) || b instanceof OverlayFloor) continue;
+            Convert c = convertSettings.get(b);
+            Block target = null;
+            float threshold = PollutionField.stoneThreshold;
+            if(c != null){
+                target = c.target;
+                threshold = c.threshold;
+            }else if(PollutionField.canDie((Floor)b)){
+                target = Blocks.stone;
+            }
+            if(target == null || target == b) continue;
+            targets[b.id] = target;
+            thresholds[b.id] = threshold;
+            min = Math.min(min, threshold);
+        }
+        convertTargets = targets;
+        convertThresholds = thresholds;
+        minConvertThreshold = min == Float.MAX_VALUE ? PollutionField.stoneThreshold : min;
+    }
+
+    private static void applyConvert(Block block, String name, boolean hasTarget, Float threshold, LoadedMod mod){
+        if(!(block instanceof Floor) || block instanceof OverlayFloor){
+            Log.warn("[pollution] @ is not a floor, pollutionConvertTo is ignored.", block.name);
+            return;
+        }
+        Convert current = convertSettings.get(block);
+        Block target = current != null ? current.target : (PollutionField.canDie((Floor)block) ? Blocks.stone : null);
+        if(hasTarget){
+            name = name == null ? "" : name.trim();
+            if(name.isEmpty() || name.equalsIgnoreCase("none") || name.equalsIgnoreCase("null")){
+                target = null;
+            }else{
+                Block found = content.block(name);
+                if(found == null && mod != null) found = content.block(mod.name + "-" + name);
+                if(!validConvertTarget(found)){
+                    Log.warn("[pollution] @: pollutionConvertTo '@' is not a floor, ore, wall or 1x1 building.", block.name, name);
+                    return;
+                }
+                target = found;
+            }
+        }
+        Convert c = new Convert();
+        c.target = target;
+        c.threshold = threshold != null ? threshold : (current != null ? current.threshold : PollutionField.stoneThreshold);
+        convertSettings.put(block, c);
+    }
+
+    // ---- units taking damage from pollution --------------------------------------------------------------
+
+    private static final ObjectMap<UnitType, Settings> unitSettings = new ObjectMap<>();
+    private static final ObjectSet<UnitType> unitInfo = new ObjectSet<>();
+
+    public static Settings getUnit(UnitType unit){
+        Settings s = unitSettings.get(unit);
+        if(s == null){
+            s = new Settings();
+            s.producesPollution = false;
+            if(unit == UnitTypes.crawler) s.takesPollutionDamage = true;
+            unitSettings.put(unit, s);
+        }
+        return s;
+    }
+
+    /**
+     * For Java mods: make a unit type take damage while standing on a tile with pollution above the threshold.
+     * @param damagePerSecond damage each second
+     * @param threshold pollution on the unit's tile above which it takes damage
+     */
+    public static void setUnitDamage(UnitType unit, boolean takesPollutionDamage, float damagePerSecond, float threshold){
+        Settings s = getUnit(unit);
+        s.takesPollutionDamage = takesPollutionDamage;
+        s.pollutionDamage = damagePerSecond;
+        s.pollutionDamageThreshold = threshold;
+        if(takesPollutionDamage && damagePerSecond > 0f) addUnitInfo(unit);
+    }
+
+    static void addUnitInfo(UnitType unit){
+        if(!unitInfo.add(unit)) return;
+        unit.stats.add(ConsumePollutionInfo.damageStat, table -> {
+            Settings s = getUnit(unit);
+            if(s.takesPollutionDamage && s.pollutionDamage > 0f){
+                table.add("[scarlet]" + ConsumePollutionInfo.fixed(s.pollutionDamage) + "[] per second above [accent]" + ConsumePollutionInfo.fixed(s.pollutionDamageThreshold) + "[] pollution").left();
+            }else{
+                table.add("[lightgray]none").left();
+            }
+        });
+    }
+
+    private static void applyUnitDamage(UnitType unit, Boolean takes, Float damage, Float threshold){
+        if(takes == null && damage == null && threshold == null) return;
+        Settings s = getUnit(unit);
+        setUnitDamage(unit, takes != null ? takes : true,
+            damage != null ? damage : s.pollutionDamage,
+            threshold != null ? threshold : s.pollutionDamageThreshold);
+    }
+
     public static Settings get(Block block){
         Settings s = settings.get(block);
         if(s == null){
@@ -195,6 +345,19 @@ public class PollutionBlocks{
             if(s.producesPollution && s.pollutionPerTick != 0f || s.takesPollutionDamage && s.pollutionDamage > 0f) addInfo(block);
         }
 
+        for(UnitType unit : content.units()){
+            Settings s = getUnit(unit);
+            if(s.takesPollutionDamage && s.pollutionDamage > 0f) addUnitInfo(unit);
+        }
+        for(UnitType unit : content.units()){
+            Boolean takes = null;
+            Float damage = null, threshold = null;
+            try{ takes = unit.getClass().getField("takesPollutionDamage").getBoolean(unit); }catch(Exception ignored){}
+            try{ damage = unit.getClass().getField("pollutionDamage").getFloat(unit); }catch(Exception ignored){}
+            try{ threshold = unit.getClass().getField("pollutionDamageThreshold").getFloat(unit); }catch(Exception ignored){}
+            applyUnitDamage(unit, takes, damage, threshold);
+        }
+
         //1) public fields declared by block classes in Java mods
         for(Block block : content.blocks()){
             Boolean produces = null;
@@ -231,6 +394,20 @@ public class PollutionBlocks{
                 threshold = block.getClass().getField("pollutionDamageThreshold").getFloat(block);
             }catch(Exception ignored){}
             applyDamage(block, takes, damage, threshold);
+
+            if(block instanceof Floor){
+                String to = null;
+                boolean hasTo = false;
+                Float cThreshold = null;
+                try{
+                    Field f = block.getClass().getField("pollutionConvertTo");
+                    Object v = f.get(block);
+                    hasTo = true;
+                    to = v == null ? "" : v instanceof Block ? ((Block)v).name : String.valueOf(v);
+                }catch(Exception ignored){}
+                try{ cThreshold = block.getClass().getField("pollutionConvertThreshold").getFloat(block); }catch(Exception ignored){}
+                if(hasTo || cThreshold != null) applyConvert(block, to, hasTo, cThreshold, null);
+            }
         }
 
         //2) keys written in the block files of JSON/HJSON mods
@@ -255,7 +432,8 @@ public class PollutionBlocks{
                     boolean hasProduce = json.has("producesPollution") || json.has("pollutionPerTick");
                     boolean hasAbsorb = json.has("absorbsPollution") || json.has("pollutionAbsorbPerTick");
                     boolean hasDamage = json.has("takesPollutionDamage") || json.has("pollutionDamage") || json.has("pollutionDamageThreshold");
-                    if(!hasProduce && !hasAbsorb && !hasDamage) continue;
+                    boolean hasConvert = json.has("pollutionConvertTo") || json.has("pollutionConvertThreshold");
+                    if(!hasProduce && !hasAbsorb && !hasDamage && !hasConvert) continue;
 
                     String name = file.nameWithoutExtension();
                     Block block = content.block(mod.name + "-" + name);
@@ -272,6 +450,12 @@ public class PollutionBlocks{
                         applyAbsorb(block, absorbs, absorbRate);
                     }
 
+                    if(hasConvert){
+                        applyConvert(block, json.has("pollutionConvertTo") ? text(json.get("pollutionConvertTo")) : null,
+                            json.has("pollutionConvertTo"),
+                            json.has("pollutionConvertThreshold") ? Float.valueOf(text(json.get("pollutionConvertThreshold"))) : null, mod);
+                    }
+
                     if(hasDamage){
                         Boolean takes = json.has("takesPollutionDamage") ? Boolean.valueOf(text(json.get("takesPollutionDamage"))) : null;
                         Float damage = json.has("pollutionDamage") ? Float.valueOf(text(json.get("pollutionDamage"))) : null;
@@ -284,7 +468,31 @@ public class PollutionBlocks{
             }
         }
 
+        //3) keys written in the unit files of JSON/HJSON mods
+        for(LoadedMod mod : mods.orderedMods()){
+            Fi dir = mod.root.child("content").child("units");
+            if(!dir.exists()) continue;
+
+            for(Fi file : dir.findAll(f -> f.extEquals("json") || f.extEquals("hjson"))){
+                try{
+                    Jval json = Jval.read(file.readString("UTF-8"));
+                    if(!json.has("takesPollutionDamage") && !json.has("pollutionDamage") && !json.has("pollutionDamageThreshold")) continue;
+                    String name = file.nameWithoutExtension();
+                    UnitType unit = content.unit(mod.name + "-" + name);
+                    if(unit == null) unit = content.unit(name);
+                    if(unit == null) continue;
+                    applyUnitDamage(unit,
+                        json.has("takesPollutionDamage") ? Boolean.valueOf(text(json.get("takesPollutionDamage"))) : null,
+                        json.has("pollutionDamage") ? Float.valueOf(text(json.get("pollutionDamage"))) : null,
+                        json.has("pollutionDamageThreshold") ? Float.valueOf(text(json.get("pollutionDamageThreshold"))) : null);
+                }catch(Exception e){
+                    Log.err("[pollution] Could not read settings from " + file, e);
+                }
+            }
+        }
+
         rebuildAbsorb();
+        rebuildConvert();
         PollutionField.rebuildAbsorb();
     }
 
