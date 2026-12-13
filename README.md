@@ -108,7 +108,7 @@ requirements: [copper/80, lead/60]
 
 consumes: {
   items: [spore-pod/1]
-  liquid: {liquid: water, amount: 0.1}
+  liquids: [water/0.1]
   power: 1
   pollution: 0.02            # eats pollution too
 }
@@ -124,4 +124,54 @@ growRandom: false            # false = spread outward from itself; true = anywhe
 # powerProduction: 0.5       # power per tick
 # heatOutput: 4              # heat for adjacent heat-using blocks
 # pollutionPerTick: -0.05    # negative removes pollution while running
+```
+
+new tile conversion and unit damage variables:
+
+```pollutionConvertThreshold: over how much pollution the tile converts```
+
+```pollutionConvertTo: "stone": any ore/floor/wall/1x1 building, converts to that```
+
+heres some example code for the floor:
+
+```
+{
+  type: Floor
+  variants: 3
+  itemDrop: sand
+
+  # What the floor becomes. Allowed: another floor, an ore, a static wall or a 1x1 building.
+  # Write the name of the block (add your mod prefix for your own blocks, e.g. "mymod-rotten-ground").
+  #   floor    ->  pollutionConvertTo: "stone"
+  #   ore      ->  pollutionConvertTo: "ore-scrap"       (only the ore overlay is replaced)
+  #   wall     ->  pollutionConvertTo: "stone-wall"      (only goes on empty tiles)
+  #   building ->  pollutionConvertTo: "copper-wall"     (1x1 only, empty tiles only, derelict team)
+  # Use "none" to stop a floor from converting at all (grass, moss and spore moss turn to stone by default).
+  pollutionConvertTo: "stone"
+
+  # Pollution per tile above which the floor converts. Default is 10.
+  pollutionConvertThreshold: 15
+}
+```
+unit pollution damage:
+
+```pollutionDamageThreshold: over how much pollution it takes damage```
+
+```pollutionDamage: how much damage unit takes every second```
+
+```takesPollutionDamage: true/false, defaults to false```
+
+example code: 
+```
+# For your own unit, put the same three keys in its normal unit file next to type, health, etc.
+{
+  # Turn damage from pollution on/off. (Vanilla crawlers have it on: 1 per second above 10.)
+  takesPollutionDamage: true
+
+  # Damage per second while the tile the unit stands on is polluted above the threshold below.
+  pollutionDamage: 2
+
+  # Pollution on the unit's tile above which it takes damage (default 10).
+  pollutionDamageThreshold: 5
+}
 ```
