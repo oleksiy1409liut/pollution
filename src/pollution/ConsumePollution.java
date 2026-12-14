@@ -31,6 +31,6 @@ public class ConsumePollution extends Consume{
     @Override
     public void display(Stats stats){
         final String text = (amount * 60f == (int)(amount * 60f) ? String.valueOf((int)(amount * 60f)) : String.valueOf(Math.round(amount * 6000f) / 100f)) + " pollution/second";
-        stats.add(booster ? Stat.booster : Stat.input, table -> table.add("[scarlet]" + text).left());
+        stats.add(booster ? Stat.booster : Stat.input, new mindustry.world.meta.StatValue(){ @Override public void display(arc.scene.ui.layout.Table table){ table.add("[scarlet]" + text).left(); } });
     }
 }

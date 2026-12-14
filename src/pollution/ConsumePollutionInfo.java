@@ -49,16 +49,19 @@ public class ConsumePollutionInfo extends Consume{
             final String color = cleans ? "[green]" : "[scarlet]";
             final String sign = cleans ? "" : "+";
 
-            stats.add(stat, table -> {
-                table.add(color + sign + fixed(perTick) + "[] per tick").left();
-                table.add().size(10f);
-                table.add("[lightgray](" + color + sign + fixed(perTick * 60f) + "[] per second" + (cleans ? ", cleans the air" : "") + ")").left();
+            stats.add(stat, new mindustry.world.meta.StatValue(){
+                @Override
+                public void display(arc.scene.ui.layout.Table table){
+                    table.add(color + sign + fixed(perTick) + "[] per tick").left();
+                    table.add().size(10f);
+                    table.add("[lightgray](" + color + sign + fixed(perTick * 60f) + "[] per second" + (cleans ? ", cleans the air" : "") + ")").left();
+                }
             });
         }
 
         if(s.takesPollutionDamage && s.pollutionDamage > 0f){
             final float damage = s.pollutionDamage, threshold = s.pollutionDamageThreshold;
-            stats.add(damageStat, table -> table.add("[scarlet]" + fixed(damage) + "[] per second above [accent]" + fixed(threshold) + "[] pollution").left());
+            stats.add(damageStat, new mindustry.world.meta.StatValue(){ @Override public void display(arc.scene.ui.layout.Table table){ table.add("[scarlet]" + fixed(damage) + "[] per second above [accent]" + fixed(threshold) + "[] pollution").left(); } });
         }
     }
 

@@ -415,7 +415,12 @@ public class PollutionBlocks{
             Fi dir = mod.root.child("content").child("blocks");
             if(!dir.exists()) continue;
 
-            for(Fi file : dir.findAll(f -> f.extEquals("json") || f.extEquals("hjson"))){
+            for(Fi file : dir.findAll(new arc.func.Boolf<arc.files.Fi>(){
+                @Override
+                public boolean get(arc.files.Fi f){
+                    return f.extEquals("json") || f.extEquals("hjson");
+                }
+            })){
                 try{
                     Jval json = Jval.read(file.readString("UTF-8"));
                     //a block declared with one of this mod's types that the game turned into something else
@@ -473,7 +478,12 @@ public class PollutionBlocks{
             Fi dir = mod.root.child("content").child("units");
             if(!dir.exists()) continue;
 
-            for(Fi file : dir.findAll(f -> f.extEquals("json") || f.extEquals("hjson"))){
+            for(Fi file : dir.findAll(new arc.func.Boolf<arc.files.Fi>(){
+                @Override
+                public boolean get(arc.files.Fi f){
+                    return f.extEquals("json") || f.extEquals("hjson");
+                }
+            })){
                 try{
                     Jval json = Jval.read(file.readString("UTF-8"));
                     if(!json.has("takesPollutionDamage") && !json.has("pollutionDamage") && !json.has("pollutionDamageThreshold")) continue;

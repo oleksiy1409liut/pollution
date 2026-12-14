@@ -51,19 +51,45 @@ public class PollutionCrafter extends GenericCrafter{
         super.setBars();
 
         if(heatRequirement > 0f){
-            addBar("heat", (PollutionCrafterBuild e) -> new Bar(
-                () -> Core.bundle.format("bar.heatpercent", (int)(e.heat + 0.01f), (int)(e.efficiencyScale() * 100 + 0.01f)),
-                () -> Pal.lightOrange,
-                () -> e.heat / heatRequirement));
+            addBar("heat", new arc.func.Func<PollutionCrafterBuild, Bar>(){
+                @Override
+                public Bar get(final PollutionCrafterBuild e){
+                    return new Bar(
+                        new arc.func.Prov<CharSequence>(){
+                            @Override public CharSequence get(){
+                                return Core.bundle.format("bar.heatpercent", (int)(e.heat + 0.01f), (int)(e.efficiencyScale() * 100 + 0.01f));
+                            }
+                        },
+                        new arc.func.Prov<Color>(){
+                            @Override public Color get(){ return Pal.lightOrange; }
+                        },
+                        new arc.func.Floatp(){
+                            @Override public float get(){ return e.heat / heatRequirement; }
+                        });
+                }
+            });
         }
 
         if(consumePollution > 0f){
-            addBar("pollution", (PollutionCrafterBuild e) -> {
-                final ConsumePollution c = consumers.length == 0 ? null : findConsume();
-                return new Bar(
-                    () -> "Pollution: " + arc.util.Strings.fixed(PollutionField.sample(e, pollutionRange), 1),
-                    () -> Color.valueOf("ff5050"),
-                    () -> c == null ? 0f : Math.min(1f, PollutionField.sample(e, pollutionRange) / (consumePollution * 60f)));
+            addBar("pollution", new arc.func.Func<PollutionCrafterBuild, Bar>(){
+                @Override
+                public Bar get(final PollutionCrafterBuild e){
+                    final ConsumePollution c = consumers.length == 0 ? null : findConsume();
+                    return new Bar(
+                        new arc.func.Prov<CharSequence>(){
+                            @Override public CharSequence get(){
+                                return "Pollution: " + arc.util.Strings.fixed(PollutionField.sample(e, pollutionRange), 1);
+                            }
+                        },
+                        new arc.func.Prov<Color>(){
+                            @Override public Color get(){ return Color.valueOf("ff5050"); }
+                        },
+                        new arc.func.Floatp(){
+                            @Override public float get(){
+                                return c == null ? 0f : Math.min(1f, PollutionField.sample(e, pollutionRange) / (consumePollution * 60f));
+                            }
+                        });
+                }
             });
         }
     }

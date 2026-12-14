@@ -132,12 +132,12 @@ public class PollutionField{
     }
 
     static void init(){
-        Events.on(WorldLoadBeginEvent.class, e -> resize(0, 0));
-        Events.on(ResetEvent.class, e -> resize(0, 0));
-        Events.run(Trigger.update, PollutionField::update);
-        Events.on(TileChangeEvent.class, e -> updateAbsorb(e.tile));
-        Events.on(TileFloorChangeEvent.class, e -> updateAbsorb(e.tile));
-        Events.on(WorldLoadEvent.class, e -> rebuildAbsorb());
+        Events.on(WorldLoadBeginEvent.class, new arc.func.Cons<WorldLoadBeginEvent>(){ @Override public void get(WorldLoadBeginEvent e){ resize(0, 0); } });
+        Events.on(ResetEvent.class, new arc.func.Cons<ResetEvent>(){ @Override public void get(ResetEvent e){ resize(0, 0); } });
+        Events.run(Trigger.update, new Runnable(){ @Override public void run(){ update(); } });
+        Events.on(TileChangeEvent.class, new arc.func.Cons<TileChangeEvent>(){ @Override public void get(TileChangeEvent e){ updateAbsorb(e.tile); } });
+        Events.on(TileFloorChangeEvent.class, new arc.func.Cons<TileFloorChangeEvent>(){ @Override public void get(TileFloorChangeEvent e){ updateAbsorb(e.tile); } });
+        Events.on(WorldLoadEvent.class, new arc.func.Cons<WorldLoadEvent>(){ @Override public void get(WorldLoadEvent e){ rebuildAbsorb(); } });
 
         taintedShallow.put(Blocks.water.asFloor(), Blocks.taintedWater.asFloor());
         taintedShallow.put(Blocks.sandWater.asFloor(), Blocks.darksandTaintedWater.asFloor());
@@ -164,7 +164,7 @@ public class PollutionField{
             }
         });
 
-        if(!headless) netClient.addBinaryPacketHandler(packet, PollutionField::receive);
+        if(!headless) netClient.addBinaryPacketHandler(packet, new arc.func.Cons<byte[]>(){ @Override public void get(byte[] data){ receive(data); } });
     }
 
     private static void update(){

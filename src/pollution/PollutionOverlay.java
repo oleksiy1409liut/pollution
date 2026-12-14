@@ -29,26 +29,32 @@ public class PollutionOverlay{
     private static final Color tmp = new Color();
 
     static void init(){
-        Events.on(WorldLoadEvent.class, e -> timer = 100f);
-        Events.run(Trigger.draw, PollutionOverlay::draw);
+        Events.on(WorldLoadEvent.class, new arc.func.Cons<WorldLoadEvent>(){ @Override public void get(WorldLoadEvent e){ timer = 100f; } });
+        Events.run(Trigger.draw, new Runnable(){ @Override public void run(){ draw(); } });
 
-        ui.settings.addCategory("Pollution", t -> {
+        ui.settings.addCategory("Pollution", new arc.func.Cons<mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable>(){ @Override public void get(mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable t){
             //set when the page is built, because the bundle can be reloaded after mods start
             Core.bundle.getProperties().put("setting.pollution-overlay.name", "Pollution Overlay");
             Core.bundle.getProperties().put("setting.pollution-working.name", "Pollution Working");
             Core.bundle.getProperties().put("setting.pollution-diffusion.name", "Diffusion rate (host)");
             Core.bundle.getProperties().put("setting.pollution-multiplier.name", "Pollution multiplier (host)");
             t.checkPref("pollution-overlay", true);
-            t.checkPref("pollution-working", true, v -> PollutionField.onlyWhileWorking = v);
-            t.sliderPref("pollution-diffusion", 2, 0, 20, 1, v -> {
-                PollutionField.diffusionRate = v / 100f;
-                return v + "% per tick";
+            t.checkPref("pollution-working", true, new arc.func.Boolc(){ @Override public void get(boolean v){ PollutionField.onlyWhileWorking = v; } });
+            t.sliderPref("pollution-diffusion", 2, 0, 20, 1, new mindustry.ui.dialogs.SettingsMenuDialog.StringProcessor(){
+                @Override
+                public String get(int v){
+                    PollutionField.diffusionRate = v / 100f;
+                    return v + "% per tick";
+                }
             });
-            t.sliderPref("pollution-multiplier", 10, 0, 100, 1, v -> {
-                PollutionField.multiplier = v / 10f;
-                return "x" + Strings.fixed(v / 10f, 1);
+            t.sliderPref("pollution-multiplier", 10, 0, 100, 1, new mindustry.ui.dialogs.SettingsMenuDialog.StringProcessor(){
+                @Override
+                public String get(int v){
+                    PollutionField.multiplier = v / 10f;
+                    return "x" + Strings.fixed(v / 10f, 1);
+                }
             });
-        });
+        } });
         PollutionField.onlyWhileWorking = Core.settings.getBool("pollution-working", true);
         PollutionField.diffusionRate = Core.settings.getInt("pollution-diffusion", 2) / 100f;
         PollutionField.multiplier = Core.settings.getInt("pollution-multiplier", 10) / 10f;
@@ -57,13 +63,16 @@ public class PollutionOverlay{
         Table table = new Table();
         table.setFillParent(true);
         table.left();
-        table.button("", Styles.cleart, () -> Core.settings.put("pollution-overlay", !shown()))
-            .size(190f, 44f).update(b -> {
-                Tile tile = world.tileWorld(Core.input.mouseWorldX(), Core.input.mouseWorldY());
-                float value = tile == null ? 0f : PollutionField.get(tile.x, tile.y);
-                b.setText((shown() ? "[accent]" : "[gray]") + "Pollution: " + Strings.fixed(value, 2));
+        table.button("", Styles.cleart, new Runnable(){ @Override public void run(){ Core.settings.put("pollution-overlay", !shown()); } })
+            .size(190f, 44f).update(new arc.func.Cons<arc.scene.ui.TextButton>(){
+                @Override
+                public void get(arc.scene.ui.TextButton b){
+                    Tile tile = world.tileWorld(Core.input.mouseWorldX(), Core.input.mouseWorldY());
+                    float value = tile == null ? 0f : PollutionField.get(tile.x, tile.y);
+                    b.setText((shown() ? "[accent]" : "[gray]") + "Pollution: " + Strings.fixed(value, 2));
+                }
             });
-        table.visible(() -> state.isGame() && ui.hudfrag.shown);
+        table.visible(new arc.func.Boolp(){ @Override public boolean get(){ return state.isGame() && ui.hudfrag.shown; } });
         ui.hudGroup.addChild(table);
     }
 
@@ -96,9 +105,12 @@ public class PollutionOverlay{
             texture.draw(pixmap);
         }
 
-        Draw.draw(Layer.flyingUnit + 1f, () -> {
-            Draw.color();
-            Draw.rect(region, w * tilesize / 2f - tilesize / 2f, h * tilesize / 2f - tilesize / 2f, w * tilesize, h * tilesize);
+        Draw.draw(Layer.flyingUnit + 1f, new Runnable(){
+            @Override
+            public void run(){
+                Draw.color();
+                Draw.rect(region, w * tilesize / 2f - tilesize / 2f, h * tilesize / 2f - tilesize / 2f, w * tilesize, h * tilesize);
+            }
         });
     }
 

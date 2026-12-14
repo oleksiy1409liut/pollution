@@ -118,13 +118,16 @@ public class TileGrower extends PollutionCrafter{
         stats.add(growRangeStat, growRange, StatUnit.blocks);
         stats.add(growCooldownStat, growCooldown / 60f, StatUnit.seconds);
         if(growAmount != 1) stats.add(growAmountStat, growAmount, StatUnit.none);
-        stats.add(growModeStat, table -> table.add((growRandom ? "Random spots in range" : "Spreads outward from itself")
-            + (growUnderBuildings ? ", also under buildings" : "")).left());
+        stats.add(growModeStat, new mindustry.world.meta.StatValue(){ @Override public void display(arc.scene.ui.layout.Table table){ table.add((growRandom ? "Random spots in range" : "Spreads outward from itself")
+            + (growUnderBuildings ? ", also under buildings" : "")).left(); } });
         if(growTargets.length > 0){
-            stats.add(growsStat, table -> {
-                for(Block b : growTargets){
-                    table.image(b.uiIcon).size(24f).padRight(4f);
-                    table.add(b.localizedName).padRight(12f);
+            stats.add(growsStat, new mindustry.world.meta.StatValue(){
+                @Override
+                public void display(arc.scene.ui.layout.Table table){
+                    for(Block b : growTargets){
+                        table.image(b.uiIcon).size(24f).padRight(4f);
+                        table.add(b.localizedName).padRight(12f);
+                    }
                 }
             });
         }
@@ -138,10 +141,23 @@ public class TileGrower extends PollutionCrafter{
 
         //a block that both uses and gives power already has the normal power bar
         if(powerProduction > 0f && consPower == null){
-            addBar("power", (TileGrowerBuild e) -> new Bar(
-                () -> Core.bundle.format("bar.poweroutput", Strings.fixed(e.getPowerProduction() * 60f * e.timeScale(), 1)),
-                () -> Pal.powerBar,
-                () -> Mathf.clamp(e.efficiency)));
+            addBar("power", new arc.func.Func<TileGrowerBuild, Bar>(){
+                @Override
+                public Bar get(final TileGrowerBuild e){
+                    return new Bar(
+                        new arc.func.Prov<CharSequence>(){
+                            @Override public CharSequence get(){
+                                return Core.bundle.format("bar.poweroutput", Strings.fixed(e.getPowerProduction() * 60f * e.timeScale(), 1));
+                            }
+                        },
+                        new arc.func.Prov<arc.graphics.Color>(){
+                            @Override public arc.graphics.Color get(){ return Pal.powerBar; }
+                        },
+                        new arc.func.Floatp(){
+                            @Override public float get(){ return Mathf.clamp(e.efficiency); }
+                        });
+                }
+            });
         }
     }
 

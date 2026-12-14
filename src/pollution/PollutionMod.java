@@ -14,8 +14,8 @@ public class PollutionMod extends Mod{
         //registered as early as possible so JSON mods can always use the type names
         registerTypes();
         //all content, including JSON mods, exists by now
-        Events.on(ContentInitEvent.class, e -> PollutionBlocks.load());
-        Events.on(ClientLoadEvent.class, e -> PollutionOverlay.init());
+        Events.on(ContentInitEvent.class, new arc.func.Cons<ContentInitEvent>(){ @Override public void get(ContentInitEvent e){ PollutionBlocks.load(); } });
+        Events.on(ClientLoadEvent.class, new arc.func.Cons<ClientLoadEvent>(){ @Override public void get(ClientLoadEvent e){ PollutionOverlay.init(); } });
     }
 
     /** Lets JSON mods write  "type": "PollutionCrafter"  or  "type": "TileGrower". */
@@ -30,7 +30,7 @@ public class PollutionMod extends Mod{
         Log.info("[pollution] Loaded version @: types PollutionCrafter and TileGrower are available to JSON mods.", mods.getMod(PollutionMod.class) != null ? mods.getMod(PollutionMod.class).meta.version : "?");
         //runs after every Java mod is loaded and just before JSON content is parsed. The vanilla parser
         //rejects unknown keys inside "consumes", so move consumes.pollution to the block's own field first.
-        mods.addParseListener((type, json, result) -> {
+        mods.addParseListener(new mindustry.mod.ContentParser.ParseListener(){ @Override public void parsed(Class<?> type, JsonValue json, Object result){
             if(json == null || !json.isObject() || !json.has("consumes")) return;
             JsonValue consumes = json.get("consumes");
             if(consumes == null || !consumes.isObject() || !consumes.has("pollution")) return;
@@ -50,7 +50,7 @@ public class PollutionMod extends Mod{
                 r.name = "pollutionRange";
                 json.addChild(r);
             }
-        });
+        } });
     }
 
     @Override
