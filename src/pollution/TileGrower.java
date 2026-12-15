@@ -2,6 +2,8 @@ package pollution;
 
 import arc.Core;
 import arc.math.Mathf;
+import arc.struct.ObjectMap;
+import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.Strings;
@@ -32,6 +34,12 @@ import static mindustry.Vars.*;
 public class TileGrower extends PollutionCrafter{
     /** Names of the blocks to grow: floors, ores, static walls or 1x1 buildings. One is picked at random each time. */
     public String[] growBlocks = {};
+    /**
+     * Grow rules with a filter. Each entry is "what grows, on what it grows", for example "grass, stone" grows grass only
+     * on stone. More tiles after the first comma are all allowed ("grass, stone, sand"). The tile it grows on can be
+     * a floor, an ore or a static wall. Things in growBlocks have no filter and grow anywhere.
+     */
+    public String[] grows = {};
     /** How far from the block's center it can grow things, in tiles. */
     public float growRange = 8f;
     /** Ticks of running between growths. */
@@ -49,6 +57,8 @@ public class TileGrower extends PollutionCrafter{
 
     /** growBlocks after name lookup. */
     public Block[] growTargets = {};
+    /** The tiles each filtered target may grow on (targets without an entry grow anywhere). */
+    public ObjectMap<Block, Block[]> growFilters = new ObjectMap<>();
     private boolean resolved;
 
     static Stat stat(String name, String label){
@@ -72,28 +82,65 @@ public class TileGrower extends PollutionCrafter{
         rotate = false;
     }
 
-    /** Finds the blocks named in growBlocks. A name can have the mod's prefix or leave it out. */
+    private Block find(String name){
+        name = name.trim();
+        Block found = content.block(name);
+        if(found == null){
+            for(LoadedMod mod : mods.orderedMods()){
+                found = content.block(mod.name + "-" + name);
+                if(found != null) break;
+            }
+        }
+        return found;
+    }
+
+    /** Finds the blocks named in growBlocks and grows. A name can have the mod's prefix or leave it out. */
     private void resolveTargets(){
         if(resolved) return;
         resolved = true;
 
         Seq<Block> out = new Seq<>();
-        for(String name : growBlocks){
-            Block found = content.block(name);
-            if(found == null){
-                for(LoadedMod mod : mods.orderedMods()){
-                    found = content.block(mod.name + "-" + name);
-                    if(found != null) break;
-                }
-            }
+        ObjectSet<Block> unfiltered = new ObjectSet<>();
+        growFilters = new ObjectMap<>();
 
+        for(String name : growBlocks){
+            Block found = find(name);
             if(found == null){
                 Log.warn("[pollution] @ cannot grow '@': no block with that name.", this.name, name);
             }else if(!found.isFloor() && found.size != 1){
                 Log.warn("[pollution] @ cannot grow '@': only floors, ores, walls and 1x1 buildings can be grown.", this.name, name);
             }else{
-                out.add(found);
+                if(!out.contains(found)) out.add(found);
+                unfiltered.add(found);
             }
+        }
+
+        for(String rule : grows){
+            String[] parts = rule.split("[,|]");
+            Block found = parts.length == 0 ? null : find(parts[0]);
+            if(found == null){
+                Log.warn("[pollution] @ cannot use grows rule '@': no block named '@'.", this.name, rule, parts.length == 0 ? "" : parts[0].trim());
+                continue;
+            }
+            if(!found.isFloor() && found.size != 1){
+                Log.warn("[pollution] @ cannot grow '@': only floors, ores, walls and 1x1 buildings can be grown.", this.name, parts[0].trim());
+                continue;
+            }
+
+            Seq<Block> bases = new Seq<>();
+            for(int i = 1; i < parts.length; i++){
+                if(parts[i].trim().isEmpty()) continue;
+                Block base = find(parts[i]);
+                if(base == null) Log.warn("[pollution] @ rule '@': no block named '@' to grow on.", this.name, rule, parts[i].trim());
+                else bases.add(base);
+            }
+            if(parts.length > 1 && bases.size == 0) continue;
+
+            if(!out.contains(found)) out.add(found);
+            if(unfiltered.contains(found) || bases.size == 0) continue; //already allowed everywhere
+            Block[] old = growFilters.get(found);
+            if(old != null) bases.addAll(old);
+            growFilters.put(found, bases.toArray(Block.class));
         }
         growTargets = out.toArray(Block.class);
     }
@@ -126,7 +173,15 @@ public class TileGrower extends PollutionCrafter{
                 public void display(arc.scene.ui.layout.Table table){
                     for(Block b : growTargets){
                         table.image(b.uiIcon).size(24f).padRight(4f);
-                        table.add(b.localizedName).padRight(12f);
+                        table.add(b.localizedName).padRight(growFilters.containsKey(b) ? 4f : 12f);
+                        Block[] bases = growFilters.get(b);
+                        if(bases != null){
+                            table.add("[lightgray]on[]").padRight(4f);
+                            for(int i = 0; i < bases.length; i++){
+                                table.image(bases[i].uiIcon).size(24f).padRight(4f);
+                                table.add(bases[i].localizedName).padRight(i == bases.length - 1 ? 12f : 4f);
+                            }
+                        }
                     }
                 }
             });
@@ -246,6 +301,18 @@ public class TileGrower extends PollutionCrafter{
         }
 
         private boolean canGrow(Block target, Tile t){
+            Block[] bases = growFilters.get(target);
+            if(bases != null){
+                boolean ok = false;
+                for(Block base : bases){
+                    if(t.floor() == base || t.overlay() == base || t.block() == base){
+                        ok = true;
+                        break;
+                    }
+                }
+                if(!ok) return false;
+            }
+
             //floors and ores can sit under a building; walls and buildings need an empty tile
             if(t.build != null && !(target.isFloor() && growUnderBuildings)) return false;
 

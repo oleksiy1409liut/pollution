@@ -17,6 +17,10 @@ consumes: {
 craftTime: 60
 
 growBlocks: [moss, grass]    # floors, ores, static walls or 1x1 buildings
+# grows: filtered rules, "what grows, on what it grows". Extra tiles after the first comma (or |) are all allowed.
+# The tile it grows on can be a floor, an ore or a static wall. growBlocks entries grow anywhere.
+# grows: ["moss, stone", "grass, moss, stone", "ore-lead, sand-floor|darksand"]
+
 growRange: 8                 # tiles from the block's center
 growCooldown: 120            # ticks of running between growths
 growAmount: 1                # things per growth

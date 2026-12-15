@@ -2,7 +2,7 @@ name: "pollution"
 displayName: "Pollution"
 author: "olek"
 description: "Drills, factories and generators pollute the world. Pollution spreads and kills grass. This mod is also a library that adds certain variables to json/java, only downlaod from releases or the releases folder in github."
-version: "2.2"
+version: "2.3"
 minGameVersion: 160
 java: true
 main: "pollution.PollutionMod"
