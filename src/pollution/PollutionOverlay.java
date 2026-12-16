@@ -39,6 +39,15 @@ public class PollutionOverlay{
             Core.bundle.getProperties().put("setting.pollution-diffusion.name", "Diffusion rate (host)");
             Core.bundle.getProperties().put("setting.pollution-multiplier.name", "Pollution multiplier (host)");
             t.checkPref("pollution-overlay", true);
+            t.pref(new mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable.Setting("pollution-restore"){
+                @Override
+                public void add(mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable table){
+                    table.button("Restore Backup Saves", mindustry.ui.Styles.defaultt, new Runnable(){
+                        @Override public void run(){ PollutionBackup.showDialog(); }
+                    }).margin(14f).width(260f).pad(6f);
+                    table.row();
+                }
+            });
             t.checkPref("pollution-working", true, new arc.func.Boolc(){ @Override public void get(boolean v){ PollutionField.onlyWhileWorking = v; } });
             t.sliderPref("pollution-diffusion", 2, 0, 20, 1, new mindustry.ui.dialogs.SettingsMenuDialog.StringProcessor(){
                 @Override

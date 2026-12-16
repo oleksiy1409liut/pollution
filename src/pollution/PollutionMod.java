@@ -15,7 +15,8 @@ public class PollutionMod extends Mod{
         registerTypes();
         //all content, including JSON mods, exists by now
         Events.on(ContentInitEvent.class, new arc.func.Cons<ContentInitEvent>(){ @Override public void get(ContentInitEvent e){ PollutionBlocks.load(); } });
-        Events.on(ClientLoadEvent.class, new arc.func.Cons<ClientLoadEvent>(){ @Override public void get(ClientLoadEvent e){ PollutionOverlay.init(); } });
+        Events.on(ClientLoadEvent.class, new arc.func.Cons<ClientLoadEvent>(){ @Override public void get(ClientLoadEvent e){ PollutionOverlay.init();
+        PollutionBackup.init(); } });
     }
 
     /** Lets JSON mods write  "type": "PollutionCrafter"  or  "type": "TileGrower". */

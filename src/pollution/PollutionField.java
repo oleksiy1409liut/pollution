@@ -47,6 +47,7 @@ public class PollutionField{
     public static final ObjectMap<Floor, Floor> taintedShallow = new ObjectMap<>(), taintedDeep = new ObjectMap<>();
 
     private static final String packet = "pollution-sync";
+    private static long lastError;
     private static final int packetTiles = 4000, maxConversions = 200;
 
     public static int width, height;
@@ -134,7 +135,20 @@ public class PollutionField{
     static void init(){
         Events.on(WorldLoadBeginEvent.class, new arc.func.Cons<WorldLoadBeginEvent>(){ @Override public void get(WorldLoadBeginEvent e){ resize(0, 0); } });
         Events.on(ResetEvent.class, new arc.func.Cons<ResetEvent>(){ @Override public void get(ResetEvent e){ resize(0, 0); } });
-        Events.run(Trigger.update, new Runnable(){ @Override public void run(){ update(); } });
+        Events.run(Trigger.update, new Runnable(){
+            @Override
+            public void run(){
+                try{
+                    update();
+                }catch(Throwable t){
+                    //never let a problem in the simulation take the game down; report it at most every few seconds
+                    if(System.currentTimeMillis() - lastError > 5000L){
+                        lastError = System.currentTimeMillis();
+                        arc.util.Log.err("[pollution] Error while simulating pollution", t);
+                    }
+                }
+            }
+        });
         Events.on(TileChangeEvent.class, new arc.func.Cons<TileChangeEvent>(){ @Override public void get(TileChangeEvent e){ updateAbsorb(e.tile); } });
         Events.on(TileFloorChangeEvent.class, new arc.func.Cons<TileFloorChangeEvent>(){ @Override public void get(TileFloorChangeEvent e){ updateAbsorb(e.tile); } });
         Events.on(WorldLoadEvent.class, new arc.func.Cons<WorldLoadEvent>(){ @Override public void get(WorldLoadEvent e){ rebuildAbsorb(); } });
