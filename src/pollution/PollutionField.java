@@ -162,12 +162,13 @@ public class PollutionField{
             @Override
             public void write(DataOutput out) throws IOException{
                 //saving can run on another thread, so work from one consistent snapshot of the field
-                int w = width, h = height;
-                float[] v = values;
-                if(v == null || w <= 0 || h <= 0 || v.length != w * h){
-                    out.writeInt(0);
-                    out.writeInt(0);
-                    return;
+                int w, h;
+                float[] v;
+
+                 synchronized(PollutionField.class){
+                     w = width;
+                     h = height;
+                     v = values.clone();
                 }
                 out.writeInt(w);
                 out.writeInt(h);
