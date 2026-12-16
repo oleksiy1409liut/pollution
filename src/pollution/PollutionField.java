@@ -97,14 +97,14 @@ public class PollutionField{
         }
     }
 
-    private static void resize(int w, int h){
-        width = w;
-        height = h;
-        values = new float[w * h];
-        delta = new float[w * h];
-        absorb = new float[w * h];
-        active = false;
-    }
+    private static synchronized void resize(int w, int h){
+    width = w;
+    height = h;
+    values = new float[w * h];
+    delta = new float[w * h];
+    absorb = new float[w * h];
+    active = false;
+}
 
     /** Recomputes how much each tile absorbs, from its floor or (for static walls) its wall. */
     public static void rebuildAbsorb(){
