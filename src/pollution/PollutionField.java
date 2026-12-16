@@ -147,15 +147,42 @@ public class PollutionField{
         SaveVersion.addCustomChunk("pollution", new CustomChunk(){
             @Override
             public void write(DataOutput out) throws IOException{
-                out.writeInt(width);
-                out.writeInt(height);
-                for(float v : values) out.writeFloat(v);
+                //saving can run on another thread, so work from one consistent snapshot of the field
+                int w = width, h = height;
+                float[] v = values;
+                if(v == null || w <= 0 || h <= 0 || v.length != w * h){
+                    out.writeInt(0);
+                    out.writeInt(0);
+                    return;
+                }
+                out.writeInt(w);
+                out.writeInt(h);
+                for(int i = 0; i < v.length; i++){
+                    float f = v[i];
+                    out.writeFloat(f != f || f < 0f || f > 1000000f ? 0f : f);
+                }
             }
 
             @Override
             public void read(DataInput in) throws IOException{
-                resize(in.readInt(), in.readInt());
-                for(int i = 0; i < values.length; i++) values[i] = in.readFloat();
+                //a broken or mismatched chunk must never stop the rest of the save from loading
+                try{
+                    int w = in.readInt(), h = in.readInt();
+                    if(w <= 0 || h <= 0 || (long)w * h > 16000000L){
+                        resize(0, 0);
+                        return;
+                    }
+                    float[] loaded = new float[w * h];
+                    for(int i = 0; i < loaded.length; i++){
+                        float f = in.readFloat();
+                        loaded[i] = f != f || f < 0f || f > 1000000f ? 0f : f;
+                    }
+                    resize(w, h);
+                    System.arraycopy(loaded, 0, values, 0, loaded.length);
+                }catch(Throwable t){
+                    arc.util.Log.err("[pollution] Could not read the saved pollution, starting without it.", t);
+                    resize(0, 0);
+                }
             }
 
             @Override
@@ -367,7 +394,9 @@ public class PollutionField{
         try(DataInputStream in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(data)))){
             int w = in.readInt(), h = in.readInt(), offset = in.readInt(), count = in.readInt();
             if(w != world.width() || h != world.height()) return;
+            if(offset < 0 || count < 0 || (long)offset + count > (long)w * h) return;
             ensureSize();
+            if(values.length != w * h) return;
             for(int i = offset; i < offset + count; i++){
                 values[i] = (in.readShort() & 0xffff) / 10f;
             }
